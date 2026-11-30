@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Ticket, Sparkles, SlidersHorizontal, BookOpen, Check, Film } from 'lucide-react';
 import { BrandConfig } from '../types';
 import { BRAND_PRESETS } from '../data/brands';
+import { ResilientImage } from './ResilientImage';
 
 interface HeaderProps {
   brand: BrandConfig;
@@ -245,10 +246,10 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     {/* Thumbnail Preview Banner */}
                     <div className="relative w-full h-24 rounded-xl overflow-hidden mb-3 border border-white/10">
-                      <img
+                      <ResilientImage
                         src={preset.featuredMovie.image}
                         alt={preset.name}
-                        referrerPolicy="no-referrer"
+                        fallbackLabel={preset.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#101114]/90 via-transparent to-transparent flex items-end p-2">

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Flame, Film } from 'lucide-react';
 import { TheaterFormat, BrandConfig } from '../types';
+import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
   brand: BrandConfig;
@@ -19,12 +20,32 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Trigger toast on brand change to confirm site switch
   useEffect(() => {
     setToastMessage(`🎬 [${brand.name}] 특별관 쇼룸으로 메인 상영작과 테마가 전환되었습니다.`);
-    const timer = setTimeout(() => setToastMessage(null), 3000);
-    return () => clearTimeout(timer);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3000);
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
   }, [brand.id, brand.name]);
 
   // Ambient Canvas Animation with Brand Accent Particle Color
@@ -103,7 +124,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       privatebox: 'PRIVATE BOX VIP 스위트',
     };
     setToastMessage(`${formatLabels[format]} 앰비언트 모드가 적용되었습니다.`);
-    setTimeout(() => setToastMessage(null), 2500);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2500);
   };
 
   const getFormatGradient = () => {
@@ -131,10 +158,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     >
       {/* Background Visual Asset & Calm Charcoal Scrim */}
       <div className="absolute inset-0 z-0">
-        <img
+        <ResilientImage
           src={brand.featuredMovie.image}
           alt={brand.featuredMovie.title}
-          referrerPolicy="no-referrer"
+          fallbackLabel={brand.featuredMovie.title}
           className="w-full h-full object-cover opacity-35 filter brightness-75 scale-105 transition-all duration-1000 ease-out"
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />

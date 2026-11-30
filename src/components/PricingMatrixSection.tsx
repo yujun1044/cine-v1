@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Users, Crown, ArrowRight, Eye, Check } from 'lucide-react';
 import { TheaterFormat, BrandConfig } from '../types';
 import privateBoxLoungeImg from '../assets/images/private_box_vip_lounge_1794209493890.jpg';
+import { ResilientImage } from './ResilientImage';
 
 interface PricingMatrixSectionProps {
   brand: BrandConfig;
@@ -367,10 +368,10 @@ export const PricingMatrixSection: React.FC<PricingMatrixSectionProps> = ({
             </button>
 
             <div className="relative aspect-video w-full">
-              <img
+              <ResilientImage
                 src={privateBoxLoungeImg}
                 alt="Private Box VIP Suite"
-                referrerPolicy="no-referrer"
+                fallbackLabel="PRIVATE BOX VIP LOUNGE"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#181A20] via-[#101114]/40 to-transparent flex items-end p-6">

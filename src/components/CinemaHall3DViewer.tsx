@@ -11,6 +11,7 @@ import {
   Film,
   Sparkles,
   Monitor,
+  AlertTriangle,
 } from 'lucide-react';
 import screenHeroImg from '../assets/images/hero_cinematic_blockbuster_1794209491695.jpg';
 import screenxSideImg from '../assets/images/screenx_panoramic_scene_1794209493353.jpg';
@@ -147,6 +148,9 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
   const [activePreset, setActivePreset] = useState<CameraPreset>('cutaway');
   const [hallMode, setHallMode] = useState<HallMode>('imax');
   const [isHudExpanded, setIsHudExpanded] = useState<boolean>(true);
+  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
+  const [contextLost, setContextLost] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -158,14 +162,40 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
     let needsRender = true;
     let motionTime = 0;
 
+    setWebglUnavailable(false);
+    setContextLost(false);
+
     const width = Math.max(container.clientWidth, 300);
     const height = Math.max(container.clientHeight, 340);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-      alpha: false,
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: false,
+      });
+    } catch {
+      setWebglUnavailable(true);
+      return;
+    }
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      if (!disposed) {
+        setContextLost(true);
+      }
+    };
+
+    const handleContextRestored = () => {
+      if (!disposed) {
+        setContextLost(false);
+        requestRenderRef.current();
+      }
+    };
+
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const gl = renderer.getContext();
     const debugInfo = gl.getExtension('WEBGL_DEBUG_RENDERER_INFO');
@@ -198,12 +228,17 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#101114');
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-    scene.environment = envRenderTarget.texture;
-    roomEnv.dispose();
-    pmremGenerator.dispose();
+    let envRenderTarget: THREE.WebGLRenderTarget | null = null;
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+      scene.environment = envRenderTarget.texture;
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+    } catch {
+      envRenderTarget = null;
+    }
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.copy(CAMERA_PRESETS.cutaway.pos);
@@ -481,41 +516,55 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
     });
     sideScreenMatsRef.current = sideScreenMaterials;
 
-    // Load actual cinema stills onto screens asynchronously
+    // Load actual cinema stills onto screens asynchronously with fallback safety
     const texLoader = new THREE.TextureLoader();
-    texLoader.load(screenHeroImg, (loadedTex) => {
-      if (disposed) {
-        loadedTex.dispose();
-        return;
+    texLoader.load(
+      screenHeroImg,
+      (loadedTex) => {
+        if (disposed) {
+          loadedTex.dispose();
+          return;
+        }
+        loadedTex.colorSpace = THREE.SRGBColorSpace;
+        regTex(loadedTex);
+        screenMat.map = loadedTex;
+        screenMat.emissiveMap = loadedTex;
+        screenMat.needsUpdate = true;
+        requestRender();
+      },
+      undefined,
+      () => {
+        // Retain procedural canvas screen texture if image fetch fails
       }
-      loadedTex.colorSpace = THREE.SRGBColorSpace;
-      regTex(loadedTex);
-      screenMat.map = loadedTex;
-      screenMat.emissiveMap = loadedTex;
-      screenMat.needsUpdate = true;
-      requestRender();
-    });
+    );
 
-    texLoader.load(screenxSideImg, (loadedSideTex) => {
-      if (disposed) {
-        loadedSideTex.dispose();
-        return;
+    texLoader.load(
+      screenxSideImg,
+      (loadedSideTex) => {
+        if (disposed) {
+          loadedSideTex.dispose();
+          return;
+        }
+        loadedSideTex.colorSpace = THREE.SRGBColorSpace;
+        regTex(loadedSideTex);
+        sideScreenTexRef.current = loadedSideTex;
+        if (hallModeRef.current === 'screenx') {
+          sideScreenMaterials.forEach((m) => {
+            m.map = loadedSideTex;
+            m.emissiveMap = loadedSideTex;
+            m.emissive.setHex(0xffffff);
+            m.emissiveIntensity = 0.65;
+            m.color.setHex(0xffffff);
+            m.needsUpdate = true;
+          });
+        }
+        requestRender();
+      },
+      undefined,
+      () => {
+        // Side panels safely remain matte architectural backing if side texture fails
       }
-      loadedSideTex.colorSpace = THREE.SRGBColorSpace;
-      regTex(loadedSideTex);
-      sideScreenTexRef.current = loadedSideTex;
-      if (hallModeRef.current === 'screenx') {
-        sideScreenMaterials.forEach((m) => {
-          m.map = loadedSideTex;
-          m.emissiveMap = loadedSideTex;
-          m.emissive.setHex(0xffffff);
-          m.emissiveIntensity = 0.65;
-          m.color.setHex(0xffffff);
-          m.needsUpdate = true;
-        });
-      }
-      requestRender();
-    });
+    );
 
     // 4. Stepped Stadium Riser Tiers (5 Rows: A, D, G, J, M) + Aisle LEDs
     const tierCount = 5;
@@ -920,17 +969,20 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
       controls.removeEventListener('change', handleControlChange);
       controls.dispose();
 
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+
       geometriesToDispose.forEach((g) => g.dispose());
       materialsToDispose.forEach((m) => m.dispose());
       texturesToDispose.forEach((t) => t.dispose());
-      envRenderTarget.dispose();
+      if (envRenderTarget) envRenderTarget.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [retryNonce]);
 
   const handleSelectMode = (mode: HallMode) => {
     hallModeRef.current = mode;
@@ -1009,6 +1061,30 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
     <div className="relative w-full h-[400px] sm:h-[490px] rounded-2xl overflow-hidden bg-[#101114] border border-white/10 select-none">
       {/* Dedicated WebGL Mount Container (Empty, isolated from React HUD) */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+
+      {/* Graceful WebGL / Context-Lost Architectural Fallback */}
+      {(webglUnavailable || contextLost) && (
+        <div className="absolute inset-0 z-20 bg-[#101114]/95 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mb-4">
+            <AlertTriangle className="w-5 h-5 text-[#C2A878]" />
+          </div>
+          <h4 className="text-base sm:text-lg font-bold text-[#EAECEF] mb-1.5">
+            {brandName} 특별관 3D 아키텍처 프리뷰
+          </h4>
+          <p className="text-xs sm:text-sm text-[#9499A6] max-w-md leading-relaxed mb-5">
+            현재 브라우저 환경에서 3D WebGL 가속을 사용할 수 없어 요약 아키텍처 정보로 전환되었습니다.
+            (IMAX 1.90:1 곡면 레이저 · G열 골든존 · 64ch Dolby Atmos)
+          </p>
+          <button
+            type="button"
+            onClick={() => setRetryNonce((prev) => prev + 1)}
+            className="px-4 py-2 rounded-xl bg-[#B82935] hover:bg-[#9E202B] text-[#EAECEF] text-xs font-bold border border-white/10 transition-colors flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>3D 뷰어 다시 연결</span>
+          </button>
+        </div>
+      )}
 
       {/* Top-Left Hall Architecture Spec Pill */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#181A20]/90 border border-white/10 text-[11px] text-[#9499A6] font-mono">

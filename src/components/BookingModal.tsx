@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Ticket, Calendar, Clock, MapPin, CheckCircle, QrCode, Sparkles, X, ChevronRight, Share2, Download } from 'lucide-react';
 import { BookingDetails, BrandConfig } from '../types';
 
@@ -12,6 +12,14 @@ interface BookingModalProps {
   existingBookings: BookingDetails[];
 }
 
+function normalizeFormatOption(rawFormat?: string): string {
+  const upper = (rawFormat || '').toUpperCase();
+  if (upper.includes('PRIVATE')) return 'PRIVATE BOX VIP';
+  if (upper.includes('4DX')) return '4DX MOTION';
+  if (upper.includes('SCREENX')) return 'SCREENX 270°';
+  return 'IMAX LASER 3D';
+}
+
 export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
   onClose,
@@ -21,7 +29,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   onSaveBooking,
   existingBookings,
 }) => {
-  const [format, setFormat] = useState<string>(initialFormat);
+  const [format, setFormat] = useState<string>(() => normalizeFormatOption(initialFormat));
   const [theater, setTheater] = useState<string>(`${brand.name} 용산 플래그십 (IMAX GT관)`);
   const [date, setDate] = useState<string>('오늘 (11월 09일)');
   const [timeSlot, setTimeSlot] = useState<string>('14:20 (잔여 18석)');
@@ -32,14 +40,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   // Completed booking confirmation ticket view
   const [activeTicket, setActiveTicket] = useState<BookingDetails | null>(null);
   const [viewHistory, setViewHistory] = useState<boolean>(false);
-  const [copiedNotification, setCopiedNotification] = useState<boolean>(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'unavailable'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
 
   // Sync initial props when opened or brand changes
   React.useEffect(() => {
-    if (initialFormat) setFormat(initialFormat);
-    if (initialSeatRow) setSeatRow(initialSeatRow);
-    if (brand.branches?.[0]) setTheater(brand.branches[0]);
-  }, [initialFormat, initialSeatRow, brand]);
+    if (isOpen) {
+      setFormat(normalizeFormatOption(initialFormat));
+      if (initialSeatRow) setSeatRow(initialSeatRow);
+      if (brand.branches?.[0]) setTheater(brand.branches[0]);
+    } else {
+      setActiveTicket(null);
+      setViewHistory(false);
+      setShareStatus('idle');
+    }
+  }, [isOpen, initialFormat, initialSeatRow, brand]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -71,12 +94,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setActiveTicket(newBooking);
   };
 
-  const handleShare = () => {
-    navigator.clipboard?.writeText(
-      `[${brand.name} 특별관 모바일 티켓] 예매번호: ${activeTicket?.id} | 상영관: ${activeTicket?.theater} | 좌석: ${activeTicket?.seatRow}열 ${activeTicket?.seatNumber}번`
-    );
-    setCopiedNotification(true);
-    setTimeout(() => setCopiedNotification(false), 2000);
+  const handleShare = async () => {
+    const shareText = `[${brand.name} 특별관 모바일 티켓] 예매번호: ${activeTicket?.id} | 상영관: ${activeTicket?.theater} | 좌석: ${activeTicket?.seatRow}열 ${activeTicket?.seatNumber}번`;
+
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        setShareStatus('unavailable');
+      } else {
+        await navigator.clipboard.writeText(shareText);
+        setShareStatus('copied');
+      }
+    } catch {
+      setShareStatus('unavailable');
+    }
+
+    copyTimerRef.current = window.setTimeout(() => {
+      setShareStatus('idle');
+      copyTimerRef.current = null;
+    }, 2500);
   };
 
   return (
@@ -163,9 +202,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </div>
             </div>
 
-            {copiedNotification && (
+            {shareStatus === 'copied' && (
               <div className="text-center text-xs font-bold text-[#C2A878] animate-in fade-in">
                 모바일 티켓 정보가 클립보드에 복사되었습니다.
+              </div>
+            )}
+            {shareStatus === 'unavailable' && (
+              <div className="text-center text-xs font-medium text-[#9499A6] animate-in fade-in">
+                브라우저 보안 정책으로 자동 복사가 제한되었습니다. 화면의 예매번호를 직접 확인해 주세요.
               </div>
             )}
 

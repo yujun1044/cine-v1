@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Volume2, VolumeX, Maximize2, Radio } from 'lucide-react';
 import { AudioMode, BrandConfig } from '../types';
 import aspectRatioFrameImg from '../assets/images/aspect_ratio_movie_frame_1794209493491.jpg';
+import { playAcousticPreviewTone } from '../utils/audioController';
+import { ResilientImage } from './ResilientImage';
 
 interface FormatComparisonSectionProps {
   brand: BrandConfig;
@@ -15,7 +17,9 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
   const [sliderValue, setSliderValue] = useState<number>(100);
   const [audioMode, setAudioMode] = useState<AudioMode>('atmos');
   const [isPlayingSound, setIsPlayingSound] = useState<boolean>(false);
+  const [audioBlocked, setAudioBlocked] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const soundTimerRef = useRef<number | null>(null);
 
   // Audio Waveform Canvas Animation
   useEffect(() => {
@@ -67,63 +71,33 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
     };
   }, [audioMode]);
 
-  // Web Audio Synthesizer Tone for Live Acoustics Preview
-  const playAcousticPreview = (mode: AudioMode) => {
-    setAudioMode(mode);
-    setIsPlayingSound(true);
-
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-
-      if (mode === 'atmos') {
-        // Multi-frequency harmonic chord for 3D surround feel
-        const freqs = [220, 330, 440, 660];
-        freqs.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime);
-
-          if (pan) {
-            pan.pan.setValueAtTime((idx % 2 === 0 ? -0.8 : 0.8), ctx.currentTime);
-          }
-
-          gain.gain.setValueAtTime(0.01, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.12 / freqs.length, ctx.currentTime + 0.1);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
-
-          if (pan) {
-            osc.connect(pan);
-            pan.connect(gain);
-          } else {
-            osc.connect(gain);
-          }
-          gain.connect(ctx.destination);
-
-          osc.start(ctx.currentTime + idx * 0.05);
-          osc.stop(ctx.currentTime + 1.0);
-        });
-      } else {
-        // Flat narrow mono/stereo beep
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300, ctx.currentTime);
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.45);
+  useEffect(() => {
+    return () => {
+      if (soundTimerRef.current !== null) {
+        window.clearTimeout(soundTimerRef.current);
       }
-    } catch {
-      // Audio context might be restricted before interaction
-    }
+    };
+  }, []);
 
-    setTimeout(() => setIsPlayingSound(false), 900);
+  // Web Audio Synthesizer Tone strictly on user click gesture
+  const playAcousticPreview = async (mode: AudioMode) => {
+    setAudioMode(mode);
+    setAudioBlocked(false);
+
+    const played = await playAcousticPreviewTone(mode);
+    if (played) {
+      setIsPlayingSound(true);
+      if (soundTimerRef.current !== null) {
+        window.clearTimeout(soundTimerRef.current);
+      }
+      soundTimerRef.current = window.setTimeout(() => {
+        setIsPlayingSound(false);
+        soundTimerRef.current = null;
+      }, 900);
+    } else {
+      setIsPlayingSound(false);
+      setAudioBlocked(true);
+    }
   };
 
   const croppedBarHeight = ((100 - sliderValue) / 100) * 18;
@@ -182,10 +156,10 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
             {/* Canvas Movie Frame Container */}
             <div className="relative w-full aspect-video bg-[#101114] rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center">
               {/* High-Fidelity Generated Movie Still */}
-              <img
+              <ResilientImage
                 src={aspectRatioFrameImg}
                 alt="Alien Planet Expedition"
-                referrerPolicy="no-referrer"
+                fallbackLabel="IMAX 1.90:1 EXPANDED FRAME"
                 className="absolute inset-0 w-full h-full object-cover transition-all duration-300"
               />
 
@@ -271,6 +245,11 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                 <div className="absolute top-2 right-2 text-[10px] text-[#C2A878] bg-[#181A20]/90 px-2 py-0.5 rounded border border-white/10 flex items-center gap-1">
                   <Volume2 className="w-3 h-3" />
                   <span>사운드 출력 중...</span>
+                </div>
+              )}
+              {!isPlayingSound && audioBlocked && (
+                <div className="absolute top-2 right-2 text-[10px] text-[#9499A6] bg-[#181A20]/90 px-2 py-0.5 rounded border border-white/10">
+                  브라우저 음향 제한 · 시각 파형 모드
                 </div>
               )}
             </div>
