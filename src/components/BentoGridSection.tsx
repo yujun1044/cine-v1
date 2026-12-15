@@ -4,6 +4,7 @@ import { BrandConfig } from '../types';
 import { CinemaHall3DViewer } from './CinemaHall3DViewer';
 import screenxPanoramicImg from '../assets/images/screenx_panoramic_scene_1794209493353.jpg';
 import { ResilientImage } from './ResilientImage';
+import { AiImageTag } from './AiImageTag';
 
 interface BentoGridSectionProps {
   brand: BrandConfig;
@@ -112,6 +113,7 @@ export const BentoGridSection: React.FC<BentoGridSectionProps> = ({
                     : 'scale-100 translate-x-0'
                 }`}
               />
+              <AiImageTag label="AI 생성 이미지" className="absolute top-2 right-2 z-10" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#101114]/90 via-transparent to-transparent flex items-end p-2.5">
                 <span className="text-[11px] font-bold text-[#EAECEF]">
                   {activeSxPanel === 'left' && '좌측 벽면 스크린 투사 화각'}

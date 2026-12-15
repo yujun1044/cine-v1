@@ -12,6 +12,7 @@ import { SeatSimulatorSection } from './components/SeatSimulatorSection';
 import { PricingMatrixSection } from './components/PricingMatrixSection';
 import { BookingModal } from './components/BookingModal';
 import { DesignSpecModal } from './components/DesignSpecModal';
+import { CreditModal } from './components/CreditModal';
 import { Footer } from './components/Footer';
 import { TheaterFormat, SeatRow, BookingDetails, BrandConfig } from './types';
 import { BRAND_PRESETS } from './data/brands';
@@ -47,8 +48,9 @@ export default function App() {
     },
   ]);
 
-  // Design Spec Modal State
+  // Design Spec & Credit Modal States
   const [isDesignSpecOpen, setIsDesignSpecOpen] = useState<boolean>(false);
+  const [isCreditOpen, setIsCreditOpen] = useState<boolean>(false);
 
   // Handlers
   const handleUpdateBrand = (newBrand: BrandConfig) => {
@@ -127,6 +129,7 @@ export default function App() {
       <Footer
         brand={brand}
         onOpenDesignSpec={() => setIsDesignSpecOpen(true)}
+        onOpenCredit={() => setIsCreditOpen(true)}
       />
 
       {/* 8. Booking Modal & Mobile QR Ticket */}
@@ -144,6 +147,13 @@ export default function App() {
       <DesignSpecModal
         isOpen={isDesignSpecOpen}
         onClose={() => setIsDesignSpecOpen(false)}
+        brand={brand}
+      />
+
+      {/* 10. Project Credits & AI Attribution Modal */}
+      <CreditModal
+        isOpen={isCreditOpen}
+        onClose={() => setIsCreditOpen(false)}
         brand={brand}
       />
     </div>

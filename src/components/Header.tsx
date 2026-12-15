@@ -3,6 +3,7 @@ import { Ticket, Sparkles, SlidersHorizontal, BookOpen, Check, Film } from 'luci
 import { BrandConfig } from '../types';
 import { BRAND_PRESETS } from '../data/brands';
 import { ResilientImage } from './ResilientImage';
+import { AiImageTag } from './AiImageTag';
 
 interface HeaderProps {
   brand: BrandConfig;
@@ -252,6 +253,7 @@ export const Header: React.FC<HeaderProps> = ({
                         fallbackLabel={preset.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
+                      <AiImageTag label="AI 생성 이미지" className="absolute top-2 left-2 z-10" />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#101114]/90 via-transparent to-transparent flex items-end p-2">
                         <span className="text-[10px] font-extrabold text-[#EAECEF] truncate">
                           {preset.featuredMovie.title}

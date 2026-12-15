@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import screenHeroImg from '../assets/images/hero_cinematic_blockbuster_1794209491695.jpg';
 import screenxSideImg from '../assets/images/screenx_panoramic_scene_1794209493353.jpg';
+import { AiImageTag } from './AiImageTag';
 
 type CameraPreset = 'cutaway' | 'goldenSeat' | 'side' | 'top';
 type HallMode = 'imax' | '4dx' | 'screenx';
@@ -1096,6 +1097,12 @@ export const CinemaHall3DViewer: React.FC<CinemaHall3DViewerProps> = ({
           {hallMode === 'screenx' && 'SCREENX 270° 3면 투사'}
         </span>
       </div>
+
+      {/* AI-Generated Screen Texture Attribution */}
+      <AiImageTag
+        label="AI 생성 스크린 이미지"
+        className="absolute top-12 left-3.5 bg-[#181A20]/90 backdrop-blur-none"
+      />
 
       {/* Top-Right Gesture Hint */}
       <div className="pointer-events-none hidden sm:flex absolute top-3.5 right-3.5 items-center gap-2 px-3 py-1.5 rounded-full bg-[#181A20]/90 border border-white/10 text-[11px] text-[#9499A6]">

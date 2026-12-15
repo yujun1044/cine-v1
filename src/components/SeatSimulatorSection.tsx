@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Eye, CheckCircle2, Armchair } from 'lucide-react';
 import { SeatRow, BrandConfig } from '../types';
 import heroBlockbusterImg from '../assets/images/hero_cinematic_blockbuster_1794209491695.jpg';
+import { AiImageTag } from './AiImageTag';
 
 interface SeatSimulatorSectionProps {
   brand: BrandConfig;
@@ -142,6 +143,7 @@ export const SeatSimulatorSection: React.FC<SeatSimulatorSectionProps> = ({
 
           {/* Perspective Container */}
           <div className="relative w-full aspect-video bg-[#101114] rounded-2xl border border-white/10 overflow-hidden flex flex-col items-center justify-center p-6 perspective-stage">
+            <AiImageTag label="AI 생성 스크린 이미지" className="absolute top-2.5 right-2.5 z-20" />
             {/* Simulated Curved IMAX Screen with Movie Motion Frame */}
             <div
               className="w-full h-full rounded-t-2xl border-t-2 border-[#C2A878]/60 transition-all duration-700 flex flex-col items-center justify-center text-center p-4 relative overflow-hidden"

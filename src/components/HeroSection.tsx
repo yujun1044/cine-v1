@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Flame, Film } from 'lucide-react';
 import { TheaterFormat, BrandConfig } from '../types';
 import { ResilientImage } from './ResilientImage';
+import { AiImageTag } from './AiImageTag';
 
 interface HeroSectionProps {
   brand: BrandConfig;
@@ -168,6 +169,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className={`absolute inset-0 bg-gradient-to-t ${getFormatGradient()} transition-all duration-700`} />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(16,17,20,0.92)_90%)] pointer-events-none" />
       </div>
+
+      {/* AI-Generated Background Image Attribution */}
+      <AiImageTag label="AI 생성 이미지" className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20" />
 
       {/* Hero Content (Centered) */}
       <div className="relative z-10 max-w-5xl mx-auto my-auto text-center pt-2">

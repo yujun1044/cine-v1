@@ -1,14 +1,20 @@
 import React from 'react';
 import { BrandConfig } from '../types';
+import { AI_GENERATED_IMAGES } from '../data/credits';
 
 interface FooterProps {
   brand: BrandConfig;
   onOpenDesignSpec: () => void;
+  onOpenCredit: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ brand, onOpenDesignSpec }) => {
+export const Footer: React.FC<FooterProps> = ({
+  brand,
+  onOpenDesignSpec,
+  onOpenCredit,
+}) => {
   return (
-    <footer className="bg-[#101114] border-t border-white/10 py-12 px-4 sm:px-6 lg:px-8 text-xs text-[#9499A6]">
+    <footer id="credits" className="bg-[#101114] border-t border-white/10 py-12 px-4 sm:px-6 lg:px-8 text-xs text-[#9499A6]">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
         {/* Col 1 */}
         <div>
@@ -69,12 +75,72 @@ export const Footer: React.FC<FooterProps> = ({ brand, onOpenDesignSpec }) => {
           <p className="leading-relaxed text-[#9499A6] mb-3">
             Pretendard Font · Charcoal Dark (#101114) · Deep Crimson (#B82935) · Champagne Gold (#C2A878)
           </p>
+          <div className="flex flex-col items-start gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenDesignSpec}
+              className="text-[#C2A878] hover:text-[#EAECEF] font-bold underline transition-colors"
+            >
+              기획 의도 & 디자인 시스템 명세서 열기 ➔
+            </button>
+            <button
+              type="button"
+              onClick={onOpenCredit}
+              className="text-[#EAECEF] hover:text-[#C2A878] font-bold underline transition-colors"
+            >
+              프로젝트 Credit · AI 활용 및 출처 보기 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Project Credit Summary Bar */}
+      <div className="max-w-7xl mx-auto mb-8 p-5 rounded-2xl bg-[#181A20] border border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-white/10">
+          <div>
+            <div className="text-[10px] font-mono text-[#C2A878] uppercase tracking-widest mb-0.5">
+              CREDITS & AI ATTRIBUTION
+            </div>
+            <div className="text-sm font-bold text-[#EAECEF]">
+              제작 역할 분담 · 출처 · AI 생성 이미지 요약
+            </div>
+          </div>
           <button
-            onClick={onOpenDesignSpec}
-            className="text-[#C2A878] hover:text-[#EAECEF] font-bold underline transition-colors"
+            type="button"
+            onClick={onOpenCredit}
+            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#101114] hover:bg-white/[0.06] text-[#EAECEF] border border-white/10 text-xs font-bold transition-colors whitespace-nowrap"
           >
-            기획 의도 & 디자인 시스템 명세서 열기 ➔
+            전체 Credit 및 출처 보기
           </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-[11px]">
+          <div>
+            <div className="font-bold text-[#EAECEF] mb-1">내가 한 일</div>
+            <p className="text-[#9499A6] leading-relaxed">
+              기획 · UX/UI 설계 · 프롬프트 디렉팅 · 검수 및 배포
+            </p>
+          </div>
+          <div>
+            <div className="font-bold text-[#EAECEF] mb-1">AI가 한 일</div>
+            <p className="text-[#9499A6] leading-relaxed">
+              인터랙션/3D 코드 구현 보조 · 다크 테마 정리 · 비주얼 에셋 생성
+            </p>
+          </div>
+          <div>
+            <div className="font-bold text-[#EAECEF] mb-1">출처</div>
+            <p className="text-[#9499A6] leading-relaxed">
+              Pretendard(SIL OFL) · React · Tailwind CSS · Three.js · Lucide Icons
+            </p>
+          </div>
+          <div>
+            <div className="font-bold text-[#EAECEF] mb-1">
+              AI로 만든 이미지 ({AI_GENERATED_IMAGES.length}종)
+            </div>
+            <p className="text-[#9499A6] leading-relaxed">
+              히어로 · 화면비 스틸 · 270° 파노라마 · VIP 라운지 (각 이미지 모서리 표기)
+            </p>
+          </div>
         </div>
       </div>
 

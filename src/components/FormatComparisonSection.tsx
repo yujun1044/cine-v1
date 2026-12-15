@@ -4,6 +4,7 @@ import { AudioMode, BrandConfig } from '../types';
 import aspectRatioFrameImg from '../assets/images/aspect_ratio_movie_frame_1794209493491.jpg';
 import { playAcousticPreviewTone } from '../utils/audioController';
 import { ResilientImage } from './ResilientImage';
+import { AiImageTag } from './AiImageTag';
 
 interface FormatComparisonSectionProps {
   brand: BrandConfig;
@@ -168,6 +169,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                 <span className="absolute top-3 left-3 text-[10px] bg-[#101114]/85 backdrop-blur-sm text-[#C2A878] font-bold px-2.5 py-0.5 rounded border border-white/15">
                   IMAX EXPANDED VIEWPORT (+26%)
                 </span>
+                <AiImageTag label="AI 생성 이미지" className="absolute top-3 right-3 z-20" />
                 <span className="absolute bottom-3 right-3 text-[10px] bg-[#101114]/85 text-[#9499A6] font-mono px-2 py-0.5 rounded border border-white/10">
                   Dual 4K Laser Projection
                 </span>

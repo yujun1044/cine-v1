@@ -3,6 +3,7 @@ import { Sparkles, Users, Crown, ArrowRight, Eye, Check } from 'lucide-react';
 import { TheaterFormat, BrandConfig } from '../types';
 import privateBoxLoungeImg from '../assets/images/private_box_vip_lounge_1794209493890.jpg';
 import { ResilientImage } from './ResilientImage';
+import { AiImageTag } from './AiImageTag';
 
 interface PricingMatrixSectionProps {
   brand: BrandConfig;
@@ -374,6 +375,7 @@ export const PricingMatrixSection: React.FC<PricingMatrixSectionProps> = ({
                 fallbackLabel="PRIVATE BOX VIP LOUNGE"
                 className="w-full h-full object-cover"
               />
+              <AiImageTag label="AI 생성 이미지" className="absolute top-4 left-4 z-10" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#181A20] via-[#101114]/40 to-transparent flex items-end p-6">
                 <div>
                   <span className="px-2.5 py-1 rounded bg-[rgba(255,255,255,0.06)] backdrop-blur-md border border-white/15 text-[#C2A878] font-bold text-xs">
